@@ -82,6 +82,16 @@ function MoreMenu({
           </TouchableOpacity>
 
           <TouchableOpacity
+            style={styles.item}
+            onPress={() => {
+              setActiveTab("Agreement");
+              onClose();
+            }}
+          >
+            <Text>📝 Courier Agreement</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
             style={styles.logout}
             onPress={() => {
               onClose();

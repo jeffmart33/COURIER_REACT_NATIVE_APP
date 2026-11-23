@@ -36,6 +36,8 @@ import ProfileScreen from "../components/ProfileScreen";
 import useLocationTracking from "../hooks/useLocationTracking";
 import Referral from "../components/Referral";
 import Campaigns from "../components/Campaigns";
+import Agreement from "../components/Agreement";
+import API from "../services/api";
 import EditProfileModal from "../components/EditProfileModal";
 
 import Sidebar from "../components/Sidebar";
@@ -65,6 +67,14 @@ export default function CourierDashboard() {
   const [profileData, setProfileData] = useState({});
 
   const [activeTab, setActiveTab] = useState("Home");
+  const [agreementStatus, setAgreementStatus] = useState("");
+
+  useEffect(() => {
+    AsyncStorage.getItem("courierToken")
+      .then((token) => API.get("/api/courier/agreement", { headers: { Authorization: `Bearer ${token}` } }))
+      .then((res) => setAgreementStatus(res.data?.status || ""))
+      .catch(() => setAgreementStatus(""));
+  }, [activeTab]);
   useEffect(() => {
   console.log("Current Active Tab:", activeTab);
 }, [activeTab]);
@@ -368,6 +378,8 @@ case "History":
 
     case "Campaigns":
       return <Campaigns />;
+    case "Agreement":
+      return <Agreement />;
 
     default:
       return (
@@ -415,6 +427,17 @@ return (
         },
       ]}
     >
+      {["waiting_upload", "needs_correction"].includes(agreementStatus) && activeTab !== "Agreement" ? (
+        <TouchableOpacity
+          onPress={() => setActiveTab("Agreement")}
+          style={{ backgroundColor: "#fff7ed", borderColor: "#f97316", borderWidth: 1, borderRadius: 12, margin: 12, padding: 12 }}
+          testID="agreement-banner"
+        >
+          <Text style={{ color: "#9a3412", fontWeight: "700" }}>
+            {agreementStatus === "needs_correction" ? "Hooks asked you to correct your courier agreement. Tap to fix it." : "Sign the Hooks Food Courier Agreement to start taking deliveries. Tap to open it."}
+          </Text>
+        </TouchableOpacity>
+      ) : null}
       {renderContent()}
     </View>
 
