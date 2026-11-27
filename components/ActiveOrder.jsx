@@ -13,6 +13,7 @@ import {
 } from "react-native";
 
 import NavigationAppModal from "./NavigationAppModal";
+import CashCollect, { isCashOrder } from "./CashCollect";
 import { backgroundLocationAllowed, startBackgroundLocation } from "../services/backgroundLocation";
 
 function ActiveOrder({
@@ -26,6 +27,7 @@ function ActiveOrder({
   const [showNavigationModal, setShowNavigationModal] = useState(false);
   const router = useRouter();
   const [locationAllowed, setLocationAllowed] = useState(true);
+  const [cashRecorded, setCashRecorded] = useState(null);
 
   useEffect(() => {
     const check = () => backgroundLocationAllowed().then(setLocationAllowed);
@@ -101,6 +103,12 @@ if (!order) {
     stageIndex < stages.indexOf("Picked Up");
 
   const currency = order.currency === "EUR" ? "€" : "₦";
+
+  const cashMissing =
+    stage === "Arrived at Customer Address" &&
+    isCashOrder(order) &&
+    !order.cash?.collectedAt &&
+    !cashRecorded;
 
 return (
     <ScrollView
@@ -273,6 +281,13 @@ return (
 
         ))}
 
+        {stage === "Arrived at Customer Address" && isCashOrder(order) && (
+          <CashCollect
+            order={{ ...order, cash: cashRecorded ? { amount: cashRecorded.amount, collectedAt: cashRecorded.collected_at } : order.cash }}
+            onDone={setCashRecorded}
+          />
+        )}
+
         {stage === "Arrived at Customer Address" && (
           <TextInput
             value={deliveryCode}
@@ -289,7 +304,8 @@ return (
         {stage !== "Delivered" ? (
 
           <TouchableOpacity
-            style={styles.button}
+            style={[styles.button, cashMissing && { opacity: 0.5 }]}
+            disabled={cashMissing}
             onPress={() => onNext(stage === "Arrived at Customer Address" ? deliveryCode : undefined)}
           >
 
