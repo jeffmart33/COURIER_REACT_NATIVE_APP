@@ -1,5 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Alert } from "react-native";
+import * as Location from "expo-location";
+import * as ImagePicker from "expo-image-picker";
 import API from "../services/api";
 import { stageOf } from "../utils/orderStage";
 
@@ -14,42 +16,57 @@ export default function useOrderActions({
   setIncomingOrders,
 }) {
 
-const isWithinRadius = (target, radius = 100) => {
-  if (
-    !target ||
-    typeof target.lat !== "number" ||
-    typeof target.lng !== "number" ||
-    typeof location?.lat !== "number" ||
-    typeof location?.lng !== "number"
-  ) {
-    return false;
+const freshPoint = async () => {
+  try {
+    const fix = await Promise.race([
+      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }),
+      new Promise((resolve) => setTimeout(() => resolve(null), 8000)),
+    ]);
+
+    if (fix?.coords) {
+      return { lat: fix.coords.latitude, lng: fix.coords.longitude, accuracy: fix.coords.accuracy || 0 };
+    }
+  } catch {
+    return location?.timestamp ? { lat: location.lat, lng: location.lng, accuracy: location.accuracy || 0 } : null;
   }
 
-  const R = 6371e3;
+  try {
+    const last = await Location.getLastKnownPositionAsync();
 
-  const φ1 = (location.lat * Math.PI) / 180;
-  const φ2 = (target.lat * Math.PI) / 180;
+    if (last?.coords) {
+      return { lat: last.coords.latitude, lng: last.coords.longitude, accuracy: last.coords.accuracy || 0 };
+    }
+  } catch {
+    return null;
+  }
 
-  const Δφ =
-    ((target.lat - location.lat) * Math.PI) / 180;
+  return location?.timestamp ? { lat: location.lat, lng: location.lng, accuracy: location.accuracy || 0 } : null;
+};
 
-  const Δλ =
-    ((target.lng - location.lng) * Math.PI) / 180;
-
-  const a =
-    Math.sin(Δφ / 2) ** 2 +
-    Math.cos(φ1) *
-      Math.cos(φ2) *
-      Math.sin(Δλ / 2) ** 2;
-
-  return (
-    R *
-      2 *
-      Math.atan2(
-        Math.sqrt(a),
-        Math.sqrt(1 - a)
-      ) <= radius
+const askPhotoConfirm = (message) =>
+  new Promise((resolve) =>
+    Alert.alert(
+      "Confirm your arrival",
+      message,
+      [
+        { text: "Cancel", style: "cancel", onPress: () => resolve(false) },
+        { text: "Take photo and confirm", onPress: () => resolve(true) },
+      ],
+      { cancelable: false }
+    )
   );
+
+const takeArrivalPhoto = async () => {
+  const allowed = await ImagePicker.requestCameraPermissionsAsync();
+
+  if (!allowed.granted) {
+    Alert.alert("Camera needed", "Allow the camera to take a photo of the place.");
+    return null;
+  }
+
+  const result = await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], allowsEditing: false, quality: 0.6 });
+
+  return result.canceled ? null : result.assets?.[0] || null;
 };
 
   const refreshStage = async () => {
@@ -104,165 +121,53 @@ const statusMap = {
 
   const next = flow[index + 1];
 
-  /*
-   * ==========================================
-   * STRICT LOCATION CHECKS
-   * ==========================================
-   */
-
-  // ------------------------------------------
-  // ASSIGNED → HEADING TO RESTAURANT
-  // No location restriction needed.
-  // Courier can start navigation.
-  // ------------------------------------------
-
-  // ------------------------------------------
-  // HEADING TO RESTAURANT → ARRIVED AT RESTAURANT
-  // Courier MUST be near the restaurant.
-  // ------------------------------------------
-
-  if (orderStage === "Heading to Restaurant") {
-    const pickupCoordinates =
-      activeOrder.pickupLocation?.coordinates;
-
-    if (
-      !pickupCoordinates ||
-      pickupCoordinates.length < 2
-    ) {
-      Alert.alert(
-        "Location unavailable",
-        "Restaurant location is not available for this order."
-      );
-      return;
-    }
-
-    const restaurantLocation = {
-      lng: pickupCoordinates[0],
-      lat: pickupCoordinates[1],
-    };
-
-    if (!isWithinRadius(restaurantLocation, 100)) {
-      Alert.alert(
-        "You are not at the restaurant",
-        "You must arrive at the restaurant before confirming arrival."
-      );
-      return;
-    }
-  }
-
-  // ------------------------------------------
-  // ARRIVED AT RESTAURANT → PICKED UP
-  // Courier must still be near restaurant.
-  // ------------------------------------------
-
-  if (orderStage === "Arrived at Restaurant") {
-    const pickupCoordinates =
-      activeOrder.pickupLocation?.coordinates;
-
-    if (
-      !pickupCoordinates ||
-      pickupCoordinates.length < 2
-    ) {
-      Alert.alert(
-        "Location unavailable",
-        "Restaurant location is not available for this order."
-      );
-      return;
-    }
-
-    const restaurantLocation = {
-      lng: pickupCoordinates[0],
-      lat: pickupCoordinates[1],
-    };
-
-    if (!isWithinRadius(restaurantLocation, 100)) {
-      Alert.alert(
-        "You left the restaurant",
-        "You must be at the restaurant to confirm pickup."
-      );
-      return;
-    }
-  }
-
-  
-  // ------------------------------------------
-  // ARRIVED AT CUSTOMER → DELIVERED
-  // Courier must still be near customer.
-  // ------------------------------------------
-
-  if (orderStage === "Arrived at Customer Address") {
-    const dropoffCoordinates =
-      activeOrder.dropoffLocation?.coordinates;
-
-    if (
-      !dropoffCoordinates ||
-      dropoffCoordinates.length < 2
-    ) {
-      Alert.alert(
-        "Location unavailable",
-        "Customer location is not available for this order."
-      );
-      return;
-    }
-
-    const customerLocation = {
-      lng: dropoffCoordinates[0],
-      lat: dropoffCoordinates[1],
-    };
-
-    if (!isWithinRadius(customerLocation, 100)) {
-      Alert.alert(
-        "You are not at the customer",
-        "You must be at the customer's address before completing the delivery."
-      );
-      return;
-    }
-  }
-
-  /*
-   * ==========================================
-   * LOCATION CHECK PASSED
-   * NOW UPDATE THE STAGE
-   * ==========================================
-   */
-
   try {
     const token =
       await AsyncStorage.getItem(
         "courierToken"
       );
 
-    if (
-      location?.timestamp &&
-      typeof location?.lat === "number" &&
-      typeof location?.lng === "number"
-    ) {
-      await API.put(
-        "/api/courier/location",
-        {
-          lat: location.lat,
-          lng: location.lng,
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      ).catch(() => null);
-    }
+    const point = await freshPoint();
 
-    const response = await API.put(
-      `/api/orders/${activeOrder._id}/status`,
-      {
-        status: statusMap[next],
-        ...(next === "Delivered" && deliveryCode ? { deliveryCode } : {}),
-      },
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      }
-    );
+    const body = {
+      status: statusMap[next],
+      ...(point ? { lat: point.lat, lng: point.lng, accuracy: point.accuracy } : {}),
+      ...(next === "Delivered" && deliveryCode ? { deliveryCode } : {}),
+    };
+
+    const send = (payload) =>
+      API.put(`/api/orders/${activeOrder._id}/status`, payload, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+    let response;
+
+    try {
+      response = await send(body);
+    } catch (error) {
+      const code = error.response?.data?.code;
+
+      if (code !== "far_from_location" && code !== "photo_required") throw error;
+
+      const agreed = await askPhotoConfirm(error.response.data.message);
+
+      if (!agreed) return;
+
+      const photo = await takeArrivalPhoto();
+
+      if (!photo) return;
+
+      const form = new FormData();
+
+      Object.entries({ ...body, manual: "true" }).forEach(([key, value]) => form.append(key, String(value)));
+
+      form.append("photo", { uri: photo.uri, name: "arrival.jpg", type: photo.mimeType || "image/jpeg" });
+
+      response = await API.put(`/api/orders/${activeOrder._id}/status`, form, {
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "multipart/form-data" },
+        timeout: 60000,
+      });
+    }
 
     const saved = response.data?.order;
 
@@ -381,7 +286,6 @@ const statusMap = {
   };
 
   return {
-    isWithinRadius,
     nextStage,
     acceptOrder,
     rejectOrder,

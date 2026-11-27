@@ -241,7 +241,6 @@ useCourierProfile({
 
 
 const {
-  isWithinRadius,
   nextStage,
   acceptOrder,
   rejectOrder,

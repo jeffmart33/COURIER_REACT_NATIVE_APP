@@ -146,7 +146,7 @@ export default function useLocationTracking({
 
         await API.put(
           `/api/orders/${order._id}/status`,
-          { status: nextStatus },
+          { status: nextStatus, lat: latitude, lng: longitude },
           { headers: { Authorization: `Bearer ${token}` } }
         );
 
