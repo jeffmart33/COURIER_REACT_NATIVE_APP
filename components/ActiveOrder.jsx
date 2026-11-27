@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "expo-router";
 
 import {
@@ -8,9 +8,12 @@ import {
   StyleSheet,
   ScrollView,
   TextInput,
+  AppState,
+  Linking,
 } from "react-native";
 
 import NavigationAppModal from "./NavigationAppModal";
+import { backgroundLocationAllowed, startBackgroundLocation } from "../services/backgroundLocation";
 
 function ActiveOrder({
   order,
@@ -22,6 +25,19 @@ function ActiveOrder({
 
   const [showNavigationModal, setShowNavigationModal] = useState(false);
   const router = useRouter();
+  const [locationAllowed, setLocationAllowed] = useState(true);
+
+  useEffect(() => {
+    const check = () => backgroundLocationAllowed().then(setLocationAllowed);
+
+    check();
+
+    const listener = AppState.addEventListener("change", (state) => {
+      if (state === "active") check().then(() => startBackgroundLocation());
+    });
+
+    return () => listener.remove();
+  }, []);
 
 if (!order) {
   return (
@@ -95,6 +111,17 @@ return (
       <Text style={styles.title}>
         Active Delivery
       </Text>
+
+      {!locationAllowed ? (
+        <View style={styles.locationBanner} testID="location-banner">
+          <Text style={styles.locationBannerText}>
+            The customer cannot see you on the map. Set location to Allow all the time for Hooks Delivery Partner.
+          </Text>
+          <TouchableOpacity style={styles.locationBannerButton} onPress={() => Linking.openSettings()}>
+            <Text style={styles.locationBannerButtonText}>Open settings</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
 
       <View style={styles.card}>
 
@@ -301,6 +328,34 @@ const NEXT_ACTION = {
 };
 
 const styles = StyleSheet.create({
+
+  locationBanner:{
+    backgroundColor:"#FEF3C7",
+    borderColor:"#F59E0B",
+    borderWidth:1,
+    borderRadius:12,
+    padding:12,
+    marginBottom:12,
+  },
+
+  locationBannerText:{
+    color:"#92400E",
+    fontWeight:"600",
+  },
+
+  locationBannerButton:{
+    marginTop:8,
+    alignSelf:"flex-start",
+    backgroundColor:"#F97316",
+    borderRadius:8,
+    paddingVertical:8,
+    paddingHorizontal:14,
+  },
+
+  locationBannerButtonText:{
+    color:"#fff",
+    fontWeight:"700",
+  },
 
   items:{
     marginTop:10,

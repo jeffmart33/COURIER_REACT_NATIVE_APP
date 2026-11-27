@@ -46,6 +46,31 @@ const calculateDistance = (
 
 
 
+const HEARTBEAT_MS = 15000;
+
+const sendPosition = async (coords) => {
+  try {
+    const token = await AsyncStorage.getItem("courierToken");
+
+    await API.put(
+      "/api/courier/location",
+      {
+        lat: coords.latitude,
+        lng: coords.longitude,
+        heading: coords.heading ?? 0,
+        speed: coords.speed ?? 0,
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+  } catch (error) {
+    console.log("Location update failed", error?.message);
+  }
+};
+
 export default function useLocationTracking({
   online,
   setLocation,
@@ -55,6 +80,16 @@ export default function useLocationTracking({
 }) {
 
   const arrivalUpdatingRef = useRef(false);
+  const activeOrderRef = useRef(activeOrder);
+  const orderStageRef = useRef(orderStage);
+  const setOrderStageRef = useRef(setOrderStage);
+  const setLocationRef = useRef(setLocation);
+  const lastFixRef = useRef(null);
+
+  activeOrderRef.current = activeOrder;
+  orderStageRef.current = orderStage;
+  setOrderStageRef.current = setOrderStage;
+  setLocationRef.current = setLocation;
 
   const hasActiveOrder = Boolean(activeOrder);
 
@@ -71,218 +106,134 @@ export default function useLocationTracking({
     if (!online && !hasActiveOrder) return;
 
     let locationSubscription = null;
+    let stopped = false;
+    let lastSentAt = 0;
+
+    const checkArrival = async (latitude, longitude) => {
+      const order = activeOrderRef.current;
+      const stage = orderStageRef.current;
+
+      if (!order || arrivalUpdatingRef.current) return;
+
+      let target = null;
+      let nextStage = null;
+      let nextStatus = null;
+
+      if (stage === "Heading to Restaurant" && order.pickupLocation?.coordinates) {
+        const [targetLng, targetLat] = order.pickupLocation.coordinates;
+        target = { lat: targetLat, lng: targetLng };
+        nextStage = "Arrived at Restaurant";
+        nextStatus = "arrived_pickup";
+      }
+
+      if (stage === "On the Way" && order.dropoffLocation?.coordinates) {
+        const [targetLng, targetLat] = order.dropoffLocation.coordinates;
+        target = { lat: targetLat, lng: targetLng };
+        nextStage = "Arrived at Customer Address";
+        nextStatus = "arrived_delivery";
+      }
+
+      if (!target) return;
+
+      const distance = calculateDistance(latitude, longitude, target.lat, target.lng);
+
+      if (distance > 100) return;
+
+      arrivalUpdatingRef.current = true;
+
+      try {
+        const token = await AsyncStorage.getItem("courierToken");
+
+        await API.put(
+          `/api/orders/${order._id}/status`,
+          { status: nextStatus },
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+
+        setOrderStageRef.current?.(nextStage);
+      } catch (error) {
+        arrivalUpdatingRef.current = false;
+        console.log("Automatic arrival status update failed:", error.response?.data || error.message);
+      }
+    };
+
+    const applyFix = async (position) => {
+      if (stopped || !position?.coords) return;
+
+      const { latitude, longitude, heading, speed, accuracy, altitude } = position.coords;
+
+      lastFixRef.current = position;
+
+      setLocationRef.current?.({
+        lat: latitude,
+        lng: longitude,
+        heading: heading ?? 0,
+        speed: speed ?? 0,
+        accuracy: accuracy ?? 0,
+        altitude: altitude ?? 0,
+        timestamp: Date.now(),
+      });
+
+      lastSentAt = Date.now();
+      await sendPosition(position.coords);
+      await checkArrival(latitude, longitude);
+    };
+
+    const heartbeat = async () => {
+      if (stopped || Date.now() - lastSentAt < HEARTBEAT_MS - 1000) return;
+
+      let position = null;
+
+      try {
+        position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      } catch {
+        position = null;
+      }
+
+      if (!position) {
+        try {
+          position = await Location.getLastKnownPositionAsync();
+        } catch {
+          position = null;
+        }
+      }
+
+      await applyFix(position || lastFixRef.current);
+    };
 
     const startTracking = async () => {
       try {
-        const { status } =
-          await askForegroundLocation();
+        const { status } = await askForegroundLocation();
 
         if (status !== "granted") {
           console.log("Location permission denied");
           return;
         }
 
-        locationSubscription =
-          await Location.watchPositionAsync(
-            {
-              accuracy: Location.Accuracy.High,
-              timeInterval: 15000,
-              distanceInterval: 30,
-            },
-            async (position) => {
-              const {
-  latitude,
-  longitude,
-  heading,
-  speed,
-  accuracy,
-  altitude,
-} = position.coords;
-
-setLocation({
-  lat: latitude,
-  lng: longitude,
-  heading: heading ?? 0,
-  speed: speed ?? 0,
-  accuracy: accuracy ?? 0,
-  altitude: altitude ?? 0,
-  timestamp: Date.now(),
-});
-
-              try {
-                const token =
-                  await AsyncStorage.getItem(
-                    "courierToken"
-                  );
-
-               await API.put(
-  "/api/courier/location",
-  {
-    lat: latitude,
-    lng: longitude,
-    heading: heading ?? 0,
-    speed: speed ?? 0,
-  },
-  {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  }
-);
-              } catch (error) {
-                console.log(
-                  "Location update failed",
-                  error
-                );
-              }
-
-/* ================= AUTOMATIC ARRIVAL DETECTION ================= */
-
-if (activeOrder) {
-
-  let target = null;
-  let nextStage = null;
-  let nextStatus = null;
-
-  /*
-   * HEADING TO RESTAURANT
-   *
-   * Check whether courier has reached
-   * the restaurant.
-   */
-  if (
-    orderStage === "Heading to Restaurant" &&
-    activeOrder.pickupLocation?.coordinates
-  ) {
-
-    const [
-      targetLng,
-      targetLat,
-    ] = activeOrder.pickupLocation.coordinates;
-
-    target = {
-      lat: targetLat,
-      lng: targetLng,
-    };
-
-    nextStage = "Arrived at Restaurant";
-    nextStatus = "arrived_pickup";
-  }
-
-  /*
-   * PICKED UP
-   *
-   * Check whether courier has reached
-   * the customer.
-   */
-if (
-  orderStage === "On the Way" &&
-  activeOrder.dropoffLocation?.coordinates
-) {
-  
-    const [
-      targetLng,
-      targetLat,
-    ] = activeOrder.dropoffLocation.coordinates;
-
-    target = {
-      lat: targetLat,
-      lng: targetLng,
-    };
-
-    nextStage = "Arrived at Customer Address";
-nextStatus = "arrived_delivery";
-  }
-
-  if (
-  target &&
-  nextStage &&
-  nextStatus &&
-  !arrivalUpdatingRef.current
-) {
-
-    const distance = calculateDistance(
-      latitude,
-      longitude,
-      target.lat,
-      target.lng
-    );
-
-    console.log(
-      "Delivery arrival distance:",
-      Math.round(distance),
-      "meters"
-    );
-
-    /*
-     * 100 meters arrival radius.
-     */
-    if (distance <= 100) {
-
-      arrivalUpdatingRef.current = true;
-
-      console.log(
-        "ARRIVAL DETECTED:",
-        nextStage
-      );
-
-      try {
-
-        const token =
-          await AsyncStorage.getItem(
-            "courierToken"
-          );
-
-        await API.put(
-          `/api/orders/${activeOrder._id}/status`,
+        const subscription = await Location.watchPositionAsync(
           {
-            status: nextStatus,
+            accuracy: Location.Accuracy.High,
+            timeInterval: HEARTBEAT_MS,
+            distanceInterval: 10,
           },
-          {
-            headers: {
-              Authorization:
-                `Bearer ${token}`,
-            },
-          }
+          applyFix
         );
 
-        setOrderStage(nextStage);
-
-} catch (error) {
-
-  arrivalUpdatingRef.current = false;
-
-  console.log(
-    "Automatic arrival status update failed:",
-    error.response?.data ||
-    error.message
-  );
-
-}
-    }
-  }
-}
-
-            }
-          );
+        if (stopped) subscription.remove();
+        else locationSubscription = subscription;
       } catch (error) {
-        console.log(
-          "GPS tracking failed",
-          error
-        );
+        console.log("GPS tracking failed", error);
       }
     };
 
     startTracking();
 
+    const timer = setInterval(heartbeat, HEARTBEAT_MS);
+
     return () => {
+      stopped = true;
+      clearInterval(timer);
       locationSubscription?.remove();
     };
-  }, [
-  online,
-  hasActiveOrder,
-  activeOrder,
-  orderStage,
-  setOrderStage,
-]);
+  }, [online, hasActiveOrder]);
 }

@@ -132,6 +132,7 @@ function DashboardHome({
         setLocation({
           lat,
           lng,
+          timestamp: Date.now(),
           speed:
             current.coords.speed || 0,
           accuracy:

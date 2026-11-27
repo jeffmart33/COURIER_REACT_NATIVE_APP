@@ -58,12 +58,12 @@ export const startBackgroundLocation = async () => {
 
     if (!granted) return false;
 
-    if (await Location.hasStartedLocationUpdatesAsync(BACKGROUND_LOCATION_TASK)) return true;
-
     await Location.startLocationUpdatesAsync(BACKGROUND_LOCATION_TASK, {
       accuracy: Location.Accuracy.High,
       timeInterval: 15000,
-      distanceInterval: 30,
+      distanceInterval: 0,
+      deferredUpdatesInterval: 15000,
+      activityType: Location.ActivityType?.OtherNavigation,
       pausesUpdatesAutomatically: false,
       showsBackgroundLocationIndicator: true,
       foregroundService: {
@@ -89,5 +89,15 @@ export const stopBackgroundLocation = async () => {
     }
   } catch (e) {
     console.log("Could not stop background location", e?.message);
+  }
+};
+
+export const backgroundLocationAllowed = async () => {
+  if (Platform.OS === "web") return true;
+
+  try {
+    return (await Location.getBackgroundPermissionsAsync()).status === "granted";
+  } catch {
+    return true;
   }
 };

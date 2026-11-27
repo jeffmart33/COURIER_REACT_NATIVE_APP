@@ -233,6 +233,7 @@ const statusMap = {
       );
 
     if (
+      location?.timestamp &&
       typeof location?.lat === "number" &&
       typeof location?.lng === "number"
     ) {
