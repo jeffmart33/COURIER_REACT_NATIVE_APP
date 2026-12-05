@@ -44,6 +44,7 @@ function Sidebar({
           "Profile",
           "Referral",
           "Campaigns",
+          "Settings",
         ].map((tab) => (
 
           <TouchableOpacity
@@ -67,6 +68,7 @@ function Sidebar({
                 {tab === "Profile" && "👤"}
                 {tab === "Referral" && "🎁"}
                 {tab === "Campaigns" && "🏆"}
+                {tab === "Settings" && "⚙️"}
               </Text>
 
               {tab === "Requests" &&
@@ -98,15 +100,6 @@ function Sidebar({
       </ScrollView>
 
       <View style={styles.sidebarFooter}>
-
-        <TouchableOpacity
-          style={styles.logoutButton}
-          onPress={handleLogout}
-        >
-          <Text style={styles.logoutText}>
-            🔒 Logout
-          </Text>
-        </TouchableOpacity>
 
         <Text
           style={[
