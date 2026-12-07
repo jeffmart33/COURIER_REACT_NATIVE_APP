@@ -8,6 +8,9 @@ import {
   TouchableOpacity,
   StyleSheet,
   Alert,
+  KeyboardAvoidingView,
+  ScrollView,
+  Platform,
 } from "react-native";
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -98,7 +101,15 @@ function BankModal({
       animationType="fade"
     >
 
-      <View style={styles.overlay}>
+      <KeyboardAvoidingView
+        style={styles.overlay}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
+
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        keyboardShouldPersistTaps="handled"
+      >
 
         <View style={styles.container}>
 
@@ -191,7 +202,9 @@ function BankModal({
 
         </View>
 
-      </View>
+      </ScrollView>
+
+      </KeyboardAvoidingView>
 
     </Modal>
   );
@@ -201,9 +214,14 @@ const styles = StyleSheet.create({
 
   overlay: {
     flex: 1,
-    justifyContent: "center",
     backgroundColor: "rgba(0,0,0,0.45)",
+  },
+
+  scroll: {
+    flexGrow: 1,
+    justifyContent: "center",
     paddingHorizontal: 18,
+    paddingVertical: 24,
   },
 
   container: {

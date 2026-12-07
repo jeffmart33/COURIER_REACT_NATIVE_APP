@@ -9,6 +9,8 @@ import {
   StyleSheet,
   Alert,
   ScrollView,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -68,7 +70,10 @@ function EditProfileModal({
       animationType="slide"
     >
 
-      <View style={styles.overlay}>
+      <KeyboardAvoidingView
+        style={styles.overlay}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
 
         <View style={styles.container}>
 
@@ -236,7 +241,7 @@ function EditProfileModal({
 
         </View>
 
-      </View>
+      </KeyboardAvoidingView>
 
     </Modal>
   );
