@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, AppState, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as Notifications from "expo-notifications";
 
 import API from "../services/api";
 
@@ -8,6 +9,30 @@ export const loadTerms = async () => {
   const token = await AsyncStorage.getItem("courierToken");
 
   return (await API.get("/api/courier/terms", { headers: { Authorization: `Bearer ${token}` } })).data;
+};
+
+export const useTerms = (deps) => {
+  const [terms, setTerms] = useState(null);
+
+  useEffect(() => {
+    const load = () => loadTerms().then(setTerms).catch(() => {});
+
+    load();
+
+    const app = AppState.addEventListener("change", (state) => {
+      if (state === "active") load();
+    });
+    const push = Notifications.addNotificationReceivedListener((n) => {
+      if (n?.request?.content?.data?.screen === "terms") load();
+    });
+
+    return () => {
+      app.remove();
+      push.remove();
+    };
+  }, deps);
+
+  return [terms, setTerms];
 };
 
 export default function TermsModal({ terms, onAccepted, onClose }) {

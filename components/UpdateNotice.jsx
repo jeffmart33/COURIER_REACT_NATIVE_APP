@@ -7,6 +7,7 @@ import {
   StyleSheet,
   Linking,
   Platform,
+  AppState,
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Constants from "expo-constants";
@@ -33,25 +34,37 @@ function UpdateNotice() {
   useEffect(() => {
     if (!current) return;
 
-    fetch(VERSION_URL)
-      .then((res) => (res.ok ? res.json() : null))
-      .then(async (v) => {
-        if (!v) return;
+    const check = () =>
+      fetch(VERSION_URL)
+        .then((res) => (res.ok ? res.json() : null))
+        .then(async (v) => {
+          if (!v) return;
 
-        setInfo(v);
+          setInfo(v);
 
-        if (v.min_version && newerThan(v.min_version, current)) {
-          setMode("required");
-          return;
-        }
+          if (v.min_version && newerThan(v.min_version, current)) {
+            setMode("required");
+            return;
+          }
 
-        if (v.latest_version && newerThan(v.latest_version, current)) {
-          const dismissed = await AsyncStorage.getItem(DISMISSED_KEY).catch(() => null);
+          if (v.latest_version && newerThan(v.latest_version, current)) {
+            const dismissed = await AsyncStorage.getItem(DISMISSED_KEY).catch(() => null);
 
-          if (dismissed !== v.latest_version) setMode("optional");
-        }
-      })
-      .catch(() => {});
+            setMode(dismissed !== v.latest_version ? "optional" : "none");
+            return;
+          }
+
+          setMode("none");
+        })
+        .catch(() => {});
+
+    check();
+
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") check();
+    });
+
+    return () => sub.remove();
   }, [current]);
 
   if (mode === "none" || !info) return null;
@@ -81,6 +94,12 @@ function UpdateNotice() {
           <Text style={styles.version}>
             Your version {current} · New version {info.latest_version || info.min_version}
           </Text>
+
+          {mode === "optional" && !!info.required_from && (
+            <Text style={styles.version}>
+              Later until {new Date(info.required_from).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+            </Text>
+          )}
 
           {!!storeUrl && (
             <TouchableOpacity accessibilityRole="button" style={styles.update} onPress={() => Linking.openURL(storeUrl)}>

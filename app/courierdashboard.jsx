@@ -37,7 +37,7 @@ import useLocationTracking from "../hooks/useLocationTracking";
 import Referral from "../components/Referral";
 import Campaigns from "../components/Campaigns";
 import Settings from "../components/Settings";
-import TermsModal, { loadTerms } from "../components/TermsModal";
+import TermsModal, { useTerms } from "../components/TermsModal";
 import API from "../services/api";
 import EditProfileModal from "../components/EditProfileModal";
 
@@ -68,12 +68,8 @@ export default function CourierDashboard() {
   const [profileData, setProfileData] = useState({});
 
   const [activeTab, setActiveTab] = useState("Home");
-  const [terms, setTerms] = useState(null);
+  const [terms, setTerms] = useTerms([activeTab, online]);
   const [showTerms, setShowTerms] = useState(false);
-
-  useEffect(() => {
-    loadTerms().then(setTerms).catch(() => setTerms(null));
-  }, [activeTab, online]);
   useEffect(() => {
   console.log("Current Active Tab:", activeTab);
 }, [activeTab]);
