@@ -22,6 +22,7 @@ function ActiveOrder({
   onNext,
 }) {
   const [deliveryCode, setDeliveryCode] = useState("");
+  const [pickupCode, setPickupCode] = useState("");
   const [sending, setSending] = useState(false);
   const sendingRef = useRef(false);
 
@@ -30,7 +31,7 @@ function ActiveOrder({
     sendingRef.current = true;
     setSending(true);
     try {
-      await onNext(stage === "Arrived at Customer Address" ? deliveryCode : undefined);
+      await onNext(stage === "Arrived at Customer Address" ? deliveryCode : stage === "Arrived at Restaurant" ? pickupCode : undefined);
     } finally {
       sendingRef.current = false;
       setSending(false);
@@ -299,6 +300,23 @@ return (
           <CashCollect
             order={{ ...order, cash: cashRecorded ? { amount: cashRecorded.amount, collectedAt: cashRecorded.collected_at } : order.cash }}
             onDone={setCashRecorded}
+          />
+        )}
+
+        {stage === "Arrived at Restaurant" && (
+          <Text style={styles.codeHint}>Ask the vendor for the 4 digit pickup code</Text>
+        )}
+
+        {stage === "Arrived at Restaurant" && (
+          <TextInput
+            value={pickupCode}
+            onChangeText={(value) => setPickupCode(value.replace(/\D/g, "").slice(0, 4))}
+            placeholder="Pickup code from the vendor"
+            placeholderTextColor="#94a3b8"
+            keyboardType="number-pad"
+            maxLength={4}
+            accessibilityLabel="Pickup code"
+            style={styles.codeInput}
           />
         )}
 

@@ -90,7 +90,7 @@ const takeArrivalPhoto = async () => {
     }
   };
 
-  const nextStage = async (deliveryCode) => {
+  const nextStage = async (code) => {
   if (!activeOrder) return;
 
 const flow = [
@@ -132,7 +132,8 @@ const statusMap = {
     const body = {
       status: statusMap[next],
       ...(point ? { lat: point.lat, lng: point.lng, accuracy: point.accuracy } : {}),
-      ...(next === "Delivered" && deliveryCode ? { deliveryCode } : {}),
+      ...(next === "Delivered" && code ? { deliveryCode: code } : {}),
+      ...(next === "Picked Up" && code ? { pickupCode: code } : {}),
     };
 
     const send = (payload) =>
