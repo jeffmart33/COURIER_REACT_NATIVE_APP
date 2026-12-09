@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "expo-router";
 
 import {
@@ -22,6 +22,20 @@ function ActiveOrder({
   onNext,
 }) {
   const [deliveryCode, setDeliveryCode] = useState("");
+  const [sending, setSending] = useState(false);
+  const sendingRef = useRef(false);
+
+  const pressNext = async () => {
+    if (sendingRef.current) return;
+    sendingRef.current = true;
+    setSending(true);
+    try {
+      await onNext(stage === "Arrived at Customer Address" ? deliveryCode : undefined);
+    } finally {
+      sendingRef.current = false;
+      setSending(false);
+    }
+  };
 
 
   const [showNavigationModal, setShowNavigationModal] = useState(false);
@@ -304,13 +318,13 @@ return (
         {stage !== "Delivered" ? (
 
           <TouchableOpacity
-            style={[styles.button, cashMissing && { opacity: 0.5 }]}
-            disabled={cashMissing}
-            onPress={() => onNext(stage === "Arrived at Customer Address" ? deliveryCode : undefined)}
+            style={[styles.button, (cashMissing || sending) && { opacity: 0.5 }]}
+            disabled={cashMissing || sending}
+            onPress={pressNext}
           >
 
             <Text style={styles.buttonText}>
-              {NEXT_ACTION[stage] || "Next Step →"}
+              {sending ? "Please wait..." : NEXT_ACTION[stage] || "Next Step →"}
             </Text>
 
           </TouchableOpacity>
