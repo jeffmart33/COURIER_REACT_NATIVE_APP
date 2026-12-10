@@ -1,10 +1,9 @@
 import React from "react";
 import { Alert, Linking, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
-const PRIVACY_URL = "https://hooksfoodapp.com/privacy-policy";
 const SUPPORT_EMAIL = "support@hooksfoodapp.com";
 
-export default function Settings({ handleLogout, openTerms, profileData }) {
+export default function Settings({ handleLogout, openDocument, profileData }) {
   const confirmLogout = () =>
     Alert.alert("Log out?", "You will need to sign in again to take orders.", [
       { text: "Cancel", style: "cancel" },
@@ -24,12 +23,16 @@ export default function Settings({ handleLogout, openTerms, profileData }) {
     <View style={styles.screen} testID="settings">
       <Text style={styles.title}>Settings</Text>
 
-      <TouchableOpacity style={styles.row} onPress={openTerms} testID="settings-terms">
+      <TouchableOpacity style={styles.row} onPress={() => openDocument("terms")} testID="settings-terms">
         <Text style={styles.rowText}>Terms and conditions</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity style={styles.row} onPress={() => Linking.openURL(PRIVACY_URL)} accessibilityRole="link">
+      <TouchableOpacity style={styles.row} onPress={() => openDocument("privacy")} testID="settings-privacy">
         <Text style={styles.rowText}>Privacy policy</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity style={styles.row} onPress={() => openDocument("agreement")} testID="settings-agreement">
+        <Text style={styles.rowText}>Agreement</Text>
       </TouchableOpacity>
 
       <TouchableOpacity style={styles.row} onPress={confirmLogout} testID="settings-logout">

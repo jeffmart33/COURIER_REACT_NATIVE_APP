@@ -37,7 +37,7 @@ import useLocationTracking from "../hooks/useLocationTracking";
 import Referral from "../components/Referral";
 import Campaigns from "../components/Campaigns";
 import Settings from "../components/Settings";
-import TermsModal, { useTerms } from "../components/TermsModal";
+import { CourierDocuments } from "../components/TermsModal";
 import API from "../services/api";
 import EditProfileModal from "../components/EditProfileModal";
 
@@ -68,8 +68,7 @@ export default function CourierDashboard() {
   const [profileData, setProfileData] = useState({});
 
   const [activeTab, setActiveTab] = useState("Home");
-  const [terms, setTerms] = useTerms([activeTab, online]);
-  const [showTerms, setShowTerms] = useState(false);
+  const [reading, setReading] = useState(null);
   useEffect(() => {
   console.log("Current Active Tab:", activeTab);
 }, [activeTab]);
@@ -373,7 +372,7 @@ case "History":
     case "Campaigns":
       return <Campaigns />;
     case "Settings":
-      return <Settings handleLogout={handleLogout} openTerms={() => setShowTerms(true)} profileData={profileData} />;
+      return <Settings handleLogout={handleLogout} openDocument={setReading} profileData={profileData} />;
 
     default:
       return (
@@ -421,16 +420,7 @@ return (
         },
       ]}
     >
-      {terms?.text && (!terms.accepted || showTerms) ? (
-        <TermsModal
-          terms={terms}
-          onAccepted={(next) => {
-            setTerms(next);
-            setShowTerms(false);
-          }}
-          onClose={() => setShowTerms(false)}
-        />
-      ) : null}
+      <CourierDocuments deps={[activeTab, online]} reading={reading} onCloseReading={() => setReading(null)} />
       {renderContent()}
     </View>
 
