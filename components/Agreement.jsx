@@ -71,7 +71,7 @@ function Agreement() {
         form.append("pages", { uri: page.uri, name: `page-${i + 1}.jpg`, type: page.mimeType || "image/jpeg" });
       });
       const res = await API.post("/api/courier/agreement", form, {
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "multipart/form-data" },
+        headers: { Authorization: `Bearer ${await AsyncStorage.getItem("courierToken")}`, "Content-Type": "multipart/form-data" },
         timeout: 60000,
       });
       setInfo(res.data);

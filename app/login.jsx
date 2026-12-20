@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import API from "../services/api";
+import { savedLoginTarget } from "../services/staySignedIn";
 
 import {
   View,
@@ -29,6 +30,18 @@ const [googleLoading, setGoogleLoading] = useState(false);
   player.muted = true;
   player.play();
 });
+
+useEffect(() => {
+  let active = true;
+
+  savedLoginTarget().then((target) => {
+    if (active && target !== "/login") router.replace(target);
+  });
+
+  return () => {
+    active = false;
+  };
+}, []);
 
 const handleSignIn = async () => {
   if (loading) return;
