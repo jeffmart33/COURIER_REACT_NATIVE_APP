@@ -6,13 +6,14 @@ import {
   TouchableOpacity,
   TextInput,
   Modal,
-  SafeAreaView,
   ActivityIndicator,
   Alert,
   StyleSheet,
   Pressable,
   Dimensions,
 } from "react-native";
+
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -37,6 +38,7 @@ import useLocationTracking from "../hooks/useLocationTracking";
 import Referral from "../components/Referral";
 import Campaigns from "../components/Campaigns";
 import Settings from "../components/Settings";
+import SupportChat from "../components/SupportChat";
 import { CourierDocuments } from "../components/TermsModal";
 import API from "../services/api";
 import EditProfileModal from "../components/EditProfileModal";
@@ -46,6 +48,7 @@ import useOrderSocket from "../hooks/useOrderSocket";
 import useOrderActions from "../hooks/useOrderActions";
 import useDashboardData from "../hooks/useDashboardData";
 import useAuth from "../hooks/useAuth";
+import useSupportUnread from "../hooks/useSupportUnread";
 import socket from "../services/socket";
 import {
   registerForPushNotifications,
@@ -140,6 +143,8 @@ export default function CourierDashboard() {
   const [accountName, setAccountName] = useState("");
 
   const [accountNumber, setAccountNumber] = useState("");
+
+  const supportUnread = useSupportUnread(activeTab === "Support");
 
   /* ================= DERIVED DATA ================= */
 
@@ -371,6 +376,8 @@ case "History":
 
     case "Campaigns":
       return <Campaigns />;
+    case "Support":
+      return <SupportChat profileData={profileData} bottomSpace={isMobile ? 70 : 0} />;
     case "Settings":
       return <Settings handleLogout={handleLogout} openDocument={setReading} profileData={profileData} />;
 
@@ -409,6 +416,7 @@ return (
     incomingOrders={incomingOrders}
     handleLogout={handleLogout}
     online={online}
+    supportUnread={supportUnread}
   />
 )}
 
@@ -446,6 +454,7 @@ return (
   onClose={() => setShowMoreMenu(false)}
   setActiveTab={setActiveTab}
   handleLogout={handleLogout}
+  supportUnread={supportUnread}
 />
 
 {isMobile && (
@@ -454,6 +463,7 @@ return (
     setActiveTab={setActiveTab}
     incomingOrders={incomingOrders}
     setShowMoreMenu={setShowMoreMenu}
+    supportUnread={supportUnread}
   />
 )}
 

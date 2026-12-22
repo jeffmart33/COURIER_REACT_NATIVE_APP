@@ -14,6 +14,7 @@ function MoreMenu({
   onClose,
   setActiveTab,
   handleLogout,
+  supportUnread = 0,
 }) {
   return (
     <Modal
@@ -82,6 +83,25 @@ function MoreMenu({
           </TouchableOpacity>
 
           <TouchableOpacity
+            style={[styles.item, styles.itemRow]}
+            testID="menu-support"
+            onPress={() => {
+              setActiveTab("Support");
+              onClose();
+            }}
+          >
+            <Text>💬 Support chat</Text>
+
+            {supportUnread > 0 && (
+              <View style={styles.badge} testID="menu-support-badge">
+                <Text style={styles.badgeText}>
+                  {supportUnread}
+                </Text>
+              </View>
+            )}
+          </TouchableOpacity>
+
+          <TouchableOpacity
             style={styles.item}
             onPress={() => {
               setActiveTab("Settings");
@@ -129,6 +149,28 @@ const styles = StyleSheet.create({
     backgroundColor: "#f3f4f6",
     borderRadius: 12,
     marginBottom: 10,
+  },
+
+  itemRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+
+  badge: {
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    paddingHorizontal: 5,
+    backgroundColor: "#dc2626",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  badgeText: {
+    color: "#fff",
+    fontSize: 11,
+    fontWeight: "700",
   },
 
   logout: {

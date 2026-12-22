@@ -11,6 +11,7 @@ function BottomNavigation({
   setActiveTab,
   incomingOrders,
   setShowMoreMenu,
+  supportUnread = 0,
 }) {
   return (
     <View style={styles.container}>
@@ -55,7 +56,15 @@ function BottomNavigation({
       <TouchableOpacity
         onPress={() => setShowMoreMenu(true)}
       >
-        <Text style={styles.icon}>☰</Text>
+        <View style={styles.notificationContainer}>
+          <Text style={styles.icon}>☰</Text>
+
+          {supportUnread > 0 && (
+            <Text style={styles.notificationCount} testID="more-support-badge">
+              {supportUnread}
+            </Text>
+          )}
+        </View>
       </TouchableOpacity>
 
     </View>

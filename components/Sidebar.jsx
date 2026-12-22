@@ -16,6 +16,7 @@ function Sidebar({
   incomingOrders,
   handleLogout,
   online,
+  supportUnread = 0,
 }) {
   return (
     <View style={styles.sidebar}>
@@ -44,6 +45,7 @@ function Sidebar({
           "Profile",
           "Referral",
           "Campaigns",
+          "Support",
           "Settings",
         ].map((tab) => (
 
@@ -68,8 +70,20 @@ function Sidebar({
                 {tab === "Profile" && "👤"}
                 {tab === "Referral" && "🎁"}
                 {tab === "Campaigns" && "🏆"}
+                {tab === "Support" && "💬"}
                 {tab === "Settings" && "⚙️"}
               </Text>
+
+              {tab === "Support" &&
+                supportUnread > 0 && (
+
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>
+                    {supportUnread}
+                  </Text>
+                </View>
+
+              )}
 
               {tab === "Requests" &&
                 incomingOrders.length > 0 && (
