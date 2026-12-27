@@ -10,12 +10,17 @@ import {
 
 import * as Clipboard from "expo-clipboard";
 
+const INVITE_PAGE = "https://hooksfoodapp.com/deliver-and-earn";
+
+const APP_PAGE = "https://hooksfoodapp.com/get-the-app";
+
 function Referral({ profileData }) {
   const referralCode =
-    profileData?.referralCode || "...";
+    profileData?.referralCode || "";
 
-  const referralLink =
-    `https://getcoredispatch.cloud/register?ref=${referralCode}`;
+  const referralLink = referralCode
+    ? `${INVITE_PAGE}?ref=${referralCode}`
+    : INVITE_PAGE;
 
   const copyText = async (text) => {
     try {
@@ -47,60 +52,99 @@ function Referral({ profileData }) {
       <View style={styles.header}>
 
         <Text style={styles.headerTitle}>
-          🎁 Referral Program
+          🎁 Invite Riders
         </Text>
 
         <Text style={styles.headerText}>
-          Share your code with other riders who want to join Hooks.
+          Share your link with other riders who want to join Hooks.
         </Text>
 
       </View>
 
-      {/* Top Cards */}
+      <View style={styles.stats}>
 
-      <View style={styles.row}>
-
-        <View style={styles.card}>
-
-          <Text style={styles.label}>
-            Referral Code
+        <View style={styles.statCard}>
+          <Text style={styles.stat}>
+            {profileData?.pendingReferrals || 0}
           </Text>
-
-          <Text style={styles.code}>
-            {referralCode}
+          <Text style={styles.statLabel}>
+            Signed up, no delivery yet
           </Text>
+        </View>
 
-          <TouchableOpacity
-            style={styles.orangeButton}
-            onPress={() => copyText(referralCode)}
-          >
-            <Text style={styles.buttonText}>
-              📋 Copy Code
-            </Text>
-          </TouchableOpacity>
-
+        <View style={styles.statCard}>
+          <Text style={styles.greenStat}>
+            {profileData?.successfulReferrals || 0}
+          </Text>
+          <Text style={styles.statLabel}>
+            Finished a delivery
+          </Text>
         </View>
 
       </View>
-
-      {/* Referral Link */}
 
       <View style={styles.card}>
 
         <Text style={styles.label}>
-          Referral Link
+          Your Code
+        </Text>
+
+        <Text style={styles.code}>
+          {referralCode || "..."}
+        </Text>
+
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={styles.orangeButton}
+          disabled={!referralCode}
+          onPress={() => copyText(referralCode)}
+        >
+          <Text style={styles.buttonText}>
+            📋 Copy Code
+          </Text>
+        </TouchableOpacity>
+
+      </View>
+
+      <View style={styles.card}>
+
+        <Text style={styles.label}>
+          Your Invite Link
         </Text>
 
         <View style={styles.linkBox}>
-          <Text>{referralLink}</Text>
+          <Text selectable>{referralLink}</Text>
         </View>
 
         <TouchableOpacity
+          accessibilityRole="button"
           style={styles.blueButton}
           onPress={() => copyText(referralLink)}
         >
           <Text style={styles.buttonText}>
-            🔗 Copy Referral Link
+            🔗 Copy Invite Link
+          </Text>
+        </TouchableOpacity>
+
+      </View>
+
+      <View style={styles.card}>
+
+        <Text style={styles.label}>
+          Get the App
+        </Text>
+
+        <View style={styles.linkBox}>
+          <Text selectable>{APP_PAGE}</Text>
+        </View>
+
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={styles.blueButton}
+          onPress={() => copyText(APP_PAGE)}
+        >
+          <Text style={styles.buttonText}>
+            📱 Copy App Link
           </Text>
         </TouchableOpacity>
 
@@ -133,19 +177,17 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
 
-  row: {
-    flexDirection: "column",
+  stats: {
+    flexDirection: "row",
     marginBottom: 20,
-},
+  },
 
   card: {
     backgroundColor: "#fff",
     borderRadius: 18,
     padding: 18,
     marginBottom: 20,
-    flex: 1,
   },
-
 
   statCard: {
     backgroundColor: "#fff",
@@ -161,12 +203,17 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
 
+  statLabel: {
+    color: "#6b7280",
+    marginTop: 6,
+    textAlign: "center",
+  },
+
   code: {
     fontSize: 24,
     fontWeight: "700",
     color: "#ea580c",
   },
-
 
   stat: {
     fontSize: 28,
@@ -178,7 +225,6 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: "#16a34a",
   },
-
 
   linkBox: {
     backgroundColor: "#f3f4f6",
@@ -196,7 +242,7 @@ const styles = StyleSheet.create({
   },
 
   blueButton: {
-    marginTop: 20,
+    marginTop: 5,
     backgroundColor: "#2563eb",
     padding: 14,
     borderRadius: 10,
