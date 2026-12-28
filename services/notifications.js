@@ -95,12 +95,20 @@ export async function registerForPushNotifications(token) {
   return;
 }
 
-  const pushToken =
-    (
-      await Notifications.getExpoPushTokenAsync({
-        projectId,
-      })
-    ).data;
+  let pushToken = null;
+
+  try {
+    pushToken =
+      (
+        await Notifications.getExpoPushTokenAsync({
+          projectId,
+        })
+      ).data;
+  } catch (err) {
+    console.log("Push token not available now:");
+    console.log(err?.message || err);
+    return null;
+  }
 
   console.log("Expo Push Token:");
 console.log(pushToken);
